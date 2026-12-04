@@ -41,7 +41,7 @@ const isRunning = function () {
 };
 
 const drawChessGrid = (config) => {
-    const { padding, cellSize, palette, chessGrid } = config;
+    const { padding, cellSize, palette, chessGrid, currentTurn } = config;
 
     for (let y = 0; y < c.CHESS_GRID_LENGTH; y++) {
         for (let x = 0; x < c.CHESS_GRID_LENGTH; x++) {
@@ -49,17 +49,12 @@ const drawChessGrid = (config) => {
             const posY = padding + y * cellSize;
             const color = palette[(x + y) % 2];
 
-            const text =
-                chessGrid[y][x].type === "empty"
-                    ? " "
-                    : chessGrid[y][x].type[0];
-
-            const drawableText = chessGrid[y][x].isWhite
-                ? text
-                : text.toUpperCase();
+            const imagePath =
+                c.PIECE_IMAGES[chessGrid[y][x].isWhite][chessGrid[y][x].type];
+            const image = r.LoadTexture(imagePath);
 
             r.DrawRectangle(posX, posY, cellSize, cellSize, color);
-            r.DrawText(drawableText, posX + 12, posY + 12, 24, r.BLACK);
+            r.DrawTexture(image, posX + 5, posY + 5, r.WHITE);
         }
     }
 };
@@ -122,10 +117,10 @@ const update = function ({ config }) {
             previousCell.type = "empty";
             config.highlightArray = [];
 
-            config.currentTurn = !config.currentTurn
-            return
+            config.currentTurn = !config.currentTurn;
+            return;
         }
-        
+
         if (selectedCell.type === "empty") {
             config.highlightArray = [];
             return;

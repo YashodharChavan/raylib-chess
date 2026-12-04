@@ -52,7 +52,7 @@ const PIECE_VECTORS = {
 };
 
 const PIECE_IMAGES = {
-    black: {
+    false: {
         queen: "pieces/black/queen.png",
         knight: "pieces/black/knight.png",
         rook: "pieces/black/rook.png",
@@ -61,7 +61,7 @@ const PIECE_IMAGES = {
         pawn: "pieces/black/pawn.png",
         empty: "pieces/black/empty.png",
     },
-    white: {
+    true: {
         queen: "pieces/white/queen.png",
         knight: "pieces/white/knight.png",
         rook: "pieces/white/rook.png",
