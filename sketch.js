@@ -121,7 +121,7 @@ const update = function ({ config }) {
             selectedCell.isWhite = previousCell.isWhite;
             previousCell.type = "empty";
             config.highlightArray = [];
-            
+
             config.currentTurn = !config.currentTurn
             return
         }

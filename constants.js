@@ -1,16 +1,6 @@
-const h = require("./highlightPath");
 const CHESS_GRID_LENGTH = 8;
 
-const isOutOfBounds = (row, col) => {
-    return (
-        row < 0 ||
-        col < 0 ||
-        row >= CHESS_GRID_LENGTH ||
-        col >= CHESS_GRID_LENGTH
-    );
-};
-
-const DIRECTIONS = {
+const PIECE_VECTORS = {
     queen: [
         { x: -1, y: -1 },
         { x: 1, y: -1 },
@@ -61,6 +51,44 @@ const DIRECTIONS = {
     ],
 };
 
+const PIECE_IMAGES = {
+    black: {
+        queen: "pieces/black/queen.png",
+        knight: "pieces/black/knight.png",
+        rook: "pieces/black/rook.png",
+        bishop: "pieces/black/bishop.png",
+        king: "pieces/black/king.png",
+        pawn: "pieces/black/pawn.png",
+        empty: "pieces/black/empty.png",
+    },
+    white: {
+        queen: "pieces/white/queen.png",
+        knight: "pieces/white/knight.png",
+        rook: "pieces/white/rook.png",
+        bishop: "pieces/white/bishop.png",
+        king: "pieces/white/king.png",
+        pawn: "pieces/white/pawn.png",
+        empty: "pieces/white/empty.png",
+    },
+};
+
+const isOutOfBounds = (row, col) => {
+    return (
+        row < 0 ||
+        col < 0 ||
+        row >= CHESS_GRID_LENGTH ||
+        col >= CHESS_GRID_LENGTH
+    );
+};
+
+const isCellEmpty = (chessGrid, row, col) => {
+    return chessGrid[row][col].type === "empty";
+};
+
+const isCurrentTurnPiece = (chessGrid, row, col, currentTurn) => {
+    return chessGrid[row][col].isWhite === currentTurn;
+};
+
 const trackAvailableMoves = (config, row, col, vector) => {
     const { chessGrid, highlightArray, currentTurn } = config;
 
@@ -69,21 +97,21 @@ const trackAvailableMoves = (config, row, col, vector) => {
 
     if (isOutOfBounds(nextRow, nextCol)) return;
 
-    if (chessGrid[nextRow][nextCol].type === "empty") {
+    if (isCellEmpty(chessGrid, nextRow, nextCol)) {
         highlightArray.push({ x: nextCol, y: nextRow });
         trackAvailableMoves(config, nextRow, nextCol, vector);
     }
 
     if (
-        chessGrid[nextRow][nextCol].type !== "empty" &&
-        chessGrid[nextRow][nextCol].isWhite === currentTurn
+        !isCellEmpty(chessGrid, nextRow, nextCol) &&
+        isCurrentTurnPiece(chessGrid, nextRow, nextCol, currentTurn)
     ) {
         return;
     }
 
     if (
-        chessGrid[nextRow][nextCol].type !== "empty" &&
-        chessGrid[nextRow][nextCol].isWhite !== currentTurn
+        !isCellEmpty(chessGrid, nextRow, nextCol) &&
+        !isCurrentTurnPiece(chessGrid, nextRow, nextCol, currentTurn)
     ) {
         highlightArray.push({ x: nextCol, y: nextRow });
         return;
@@ -94,10 +122,9 @@ const highlightCommonPiecePath = (config) => {
     const { chessGrid } = config;
     const { x, y } = config.selectedPiece;
 
-    const pieceVector = DIRECTIONS[chessGrid[y][x].type];
+    const pieceVectors = PIECE_VECTORS[chessGrid[y][x].type];
 
-    // console.log(pieceVector)
-    for (const vector of pieceVector) {
+    for (const vector of pieceVectors) {
         trackAvailableMoves(config, y, x, vector);
     }
 };
@@ -106,16 +133,16 @@ const highlightKnightPath = (config) => {
     const { chessGrid, highlightArray, currentTurn } = config;
     const { x: col, y: row } = config.selectedPiece;
 
-    const directions = DIRECTIONS.knight;
+    const knightVectors = PIECE_VECTORS.knight;
 
-    for (const { x, y } of directions) {
+    for (const { x, y } of knightVectors) {
         const nextRow = row + y;
         const nextCol = col + x;
         if (isOutOfBounds(nextRow, nextCol)) continue;
 
         if (
-            chessGrid[nextRow][nextCol].type === "empty" ||
-            chessGrid[nextRow][nextCol].isWhite !== currentTurn
+            isCellEmpty(chessGrid, nextRow, nextCol) ||
+            !isCurrentTurnPiece(chessGrid, nextRow, nextCol, currentTurn)
         ) {
             highlightArray.push({ x: nextCol, y: nextRow });
         }
@@ -126,17 +153,17 @@ const highlightKingPath = (config) => {
     const { chessGrid, highlightArray, currentTurn } = config;
     const { x: col, y: row } = config.selectedPiece;
 
-    const directions = DIRECTIONS.king;
+    const kingVectors = PIECE_VECTORS.king;
 
-    for (const { x, y } of directions) {
+    for (const { x, y } of kingVectors) {
         const nextRow = row + y;
         const nextCol = col + x;
 
         if (isOutOfBounds(nextRow, nextCol)) continue;
 
         if (
-            chessGrid[nextRow][nextCol].type === "empty" ||
-            chessGrid[nextRow][nextCol].isWhite !== currentTurn
+            isCellEmpty(chessGrid, nextRow, nextCol) ||
+            !isCurrentTurnPiece(chessGrid, nextRow, nextCol, currentTurn)
         ) {
             highlightArray.push({ x: nextCol, y: nextRow });
         }
@@ -145,11 +172,10 @@ const highlightKingPath = (config) => {
 
 const highlightPawnPath = (config) => {
     const vectorDirection = config.currentTurn ? 1 : -1;
-    const pawnOrgVector = DIRECTIONS.pawn;
-    const pawnVector = [];
+    const pawnVectors = [];
 
-    for (const vector of pawnOrgVector) {
-        pawnVector.push({
+    for (const vector of PIECE_VECTORS.pawn) {
+        pawnVectors.push({
             x: vector.x * vectorDirection,
             y: vector.y * vectorDirection,
         });
@@ -157,31 +183,31 @@ const highlightPawnPath = (config) => {
 
     const { x, y } = config.selectedPiece;
 
-    if (!isOutOfBounds(y + pawnVector[2].y, x + pawnVector[2].x)) {
+    if (!isOutOfBounds(y + pawnVectors[2].y, x + pawnVectors[2].x)) {
         const diagonal1 =
-            config.chessGrid[y + pawnVector[2].y][x + pawnVector[2].x];
+            config.chessGrid[y + pawnVectors[2].y][x + pawnVectors[2].x];
 
         if (
             diagonal1.type !== "empty" &&
             diagonal1.isWhite !== config.currentTurn
         ) {
             config.highlightArray.push({
-                x: x + pawnVector[2].x,
-                y: y + pawnVector[2].y,
+                x: x + pawnVectors[2].x,
+                y: y + pawnVectors[2].y,
             });
         }
     }
 
-    if (!isOutOfBounds(y + pawnVector[3].y, x + pawnVector[3].x)) {
+    if (!isOutOfBounds(y + pawnVectors[3].y, x + pawnVectors[3].x)) {
         const diagonal2 =
-            config.chessGrid[y + pawnVector[3].y][x + pawnVector[3].x];
+            config.chessGrid[y + pawnVectors[3].y][x + pawnVectors[3].x];
         if (
             diagonal2.type !== "empty" &&
             diagonal2.isWhite !== config.currentTurn
         ) {
             config.highlightArray.push({
-                x: x + pawnVector[3].x,
-                y: y + pawnVector[3].y,
+                x: x + pawnVectors[3].x,
+                y: y + pawnVectors[3].y,
             });
         }
     }
@@ -189,11 +215,11 @@ const highlightPawnPath = (config) => {
     const endRow = config.currentTurn ? 0 : 7;
 
     if (y !== endRow) {
-        const up = config.chessGrid[y + pawnVector[0].y][x + pawnVector[0].x];
+        const up = config.chessGrid[y + pawnVectors[0].y][x + pawnVectors[0].x];
         if (up.type === "empty") {
             config.highlightArray.push({
-                x: x + pawnVector[0].x,
-                y: y + pawnVector[0].y,
+                x: x + pawnVectors[0].x,
+                y: y + pawnVectors[0].y,
             });
         }
     }
@@ -201,13 +227,13 @@ const highlightPawnPath = (config) => {
     const initialRow = config.currentTurn ? 6 : 1;
     if (y === initialRow) {
         const doubleUp =
-            config.chessGrid[y + pawnVector[1].y][x + pawnVector[1].x];
-        const up = config.chessGrid[y + pawnVector[0].y][x + pawnVector[0].x];
+            config.chessGrid[y + pawnVectors[1].y][x + pawnVectors[1].x];
+        const up = config.chessGrid[y + pawnVectors[0].y][x + pawnVectors[0].x];
 
         if (up.type === "empty" && doubleUp.type === "empty") {
             config.highlightArray.push({
-                x: x + pawnVector[1].x,
-                y: y + pawnVector[1].y,
+                x: x + pawnVectors[1].x,
+                y: y + pawnVectors[1].y,
             });
         }
     }
@@ -245,9 +271,10 @@ const PAWN_RANK_PIECES = [
 ];
 
 module.exports = {
-    DIRECTIONS,
+    PIECE_VECTORS,
     HIGHLIGHT_METHODS,
     BACK_RANK_PIECES,
     PAWN_RANK_PIECES,
     CHESS_GRID_LENGTH,
+    PIECE_IMAGES,
 };

@@ -10,14 +10,11 @@ const isOutOfBounds = (row, col) => {
 };
 
 const initializeChessGrid = () => {
-    const width = 8;
-    const height = 8;
-
     const chessGrid = [];
 
-    for (let y = 0; y < height; y++) {
+    for (let y = 0; y < c.CHESS_GRID_LENGTH; y++) {
         const chessRow = [];
-        for (let x = 0; x < width; x++) {
+        for (let x = 0; x < c.CHESS_GRID_LENGTH; x++) {
             chessRow.push({
                 type: "empty",
                 isWhite: false,
@@ -30,9 +27,7 @@ const initializeChessGrid = () => {
 };
 
 const assignChessPieces = (chessGrid, row, types, isWhite) => {
-    const width = 8;
-
-    for (let col = 0; col < width; col++) {
+    for (let col = 0; col < c.CHESS_GRID_LENGTH; col++) {
         chessGrid[row][col].type = types[col];
         chessGrid[row][col].isWhite = isWhite;
     }
@@ -52,5 +47,5 @@ const generateChessGrid = () => {
 
 module.exports = {
     generateChessGrid,
-    isOutOfBounds
+    isOutOfBounds,
 };
