@@ -20,13 +20,13 @@ const setup = function () {
                 0: r.WHITE,
                 1: r.GREEN,
             },
-            selectedPiece: { x: -1, y: -1 },
+            selectedPiece: { x: 0, y: 0 },
+            prevSelectedPiece: { x: 0, y: 0 },
             highlightArray: [],
         },
     };
 
     world.config.chessGrid = chess.generateChessGrid();
-
     world.screen = getWindowDimensions(world.config);
 
     r.SetTraceLogLevel(r.LOG_NONE);
@@ -88,8 +88,18 @@ const draw = function (world) {
     r.EndDrawing();
 };
 
-const update = function (world) {
-    const { padding, cellSize, chessGrid } = world.config;
+const isPresentInHighlightedPath = (config) => {
+    const { selectedPiece, highlightArray } = config;
+
+    for (const { x, y } of highlightArray) {
+        if (selectedPiece.x === x && selectedPiece.y === y) return true;
+    }
+
+    return false;
+};
+
+const update = function ({ config }) {
+    const { padding, cellSize, chessGrid } = config;
 
     if (r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT)) {
         const mouseX = r.GetMouseX();
@@ -99,17 +109,33 @@ const update = function (world) {
         const selectedRow = Math.floor((mouseY - padding) / cellSize);
 
         if (chess.isOutOfBounds(selectedCol, selectedRow)) return;
+        config.prevSelectedPiece = config.selectedPiece;
+        config.selectedPiece = { x: selectedCol, y: selectedRow };
 
-        world.config.selectedPiece = { x: selectedCol, y: selectedRow };
-        world.config.highlightArray = [];
-
+        const previousCell =
+            chessGrid[config.prevSelectedPiece.y][config.prevSelectedPiece.x];
         const selectedCell = chessGrid[selectedRow][selectedCol];
-        if (selectedCell.type === "empty") return;
-        console.log(selectedCell);
-        if (selectedCell.isWhite !== world.config.currentTurn) return;
+
+        if (isPresentInHighlightedPath(config)) {
+            selectedCell.type = previousCell.type;
+            selectedCell.isWhite = previousCell.isWhite;
+            previousCell.type = "empty";
+            config.highlightArray = [];
+            
+            config.currentTurn = !config.currentTurn
+            return
+        }
+        
+        if (selectedCell.type === "empty") {
+            config.highlightArray = [];
+            return;
+        }
+
+        config.highlightArray = [];
+        if (selectedCell.isWhite !== config.currentTurn) return;
 
         if (selectedCell.type in c.HIGHLIGHT_METHODS) {
-            c.HIGHLIGHT_METHODS[selectedCell.type](world.config);
+            c.HIGHLIGHT_METHODS[selectedCell.type](config);
         }
     }
 };

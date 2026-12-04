@@ -61,6 +61,47 @@ const DIRECTIONS = {
     ],
 };
 
+const trackAvailableMoves = (config, row, col, vector) => {
+    const { chessGrid, highlightArray, currentTurn } = config;
+
+    const nextRow = vector.y + row;
+    const nextCol = vector.x + col;
+
+    if (isOutOfBounds(nextRow, nextCol)) return;
+
+    if (chessGrid[nextRow][nextCol].type === "empty") {
+        highlightArray.push({ x: nextCol, y: nextRow });
+        trackAvailableMoves(config, nextRow, nextCol, vector);
+    }
+
+    if (
+        chessGrid[nextRow][nextCol].type !== "empty" &&
+        chessGrid[nextRow][nextCol].isWhite === currentTurn
+    ) {
+        return;
+    }
+
+    if (
+        chessGrid[nextRow][nextCol].type !== "empty" &&
+        chessGrid[nextRow][nextCol].isWhite !== currentTurn
+    ) {
+        highlightArray.push({ x: nextCol, y: nextRow });
+        return;
+    }
+};
+
+const highlightCommonPiecePath = (config) => {
+    const { chessGrid } = config;
+    const { x, y } = config.selectedPiece;
+
+    const pieceVector = DIRECTIONS[chessGrid[y][x].type];
+
+    // console.log(pieceVector)
+    for (const vector of pieceVector) {
+        trackAvailableMoves(config, y, x, vector);
+    }
+};
+
 const highlightKnightPath = (config) => {
     const { chessGrid, highlightArray, currentTurn } = config;
     const { x: col, y: row } = config.selectedPiece;
@@ -90,7 +131,7 @@ const highlightKingPath = (config) => {
     for (const { x, y } of directions) {
         const nextRow = row + y;
         const nextCol = col + x;
-        
+
         if (isOutOfBounds(nextRow, nextCol)) continue;
 
         if (
@@ -145,22 +186,30 @@ const highlightPawnPath = (config) => {
         }
     }
 
-    const up = config.chessGrid[y + pawnVector[0].y][x + pawnVector[0].x];
-    if (up.type === "empty") {
-        config.highlightArray.push({
-            x: x + pawnVector[0].x,
-            y: y + pawnVector[0].y,
-        });
+    const endRow = config.currentTurn ? 0 : 7;
+
+    if (y !== endRow) {
+        const up = config.chessGrid[y + pawnVector[0].y][x + pawnVector[0].x];
+        if (up.type === "empty") {
+            config.highlightArray.push({
+                x: x + pawnVector[0].x,
+                y: y + pawnVector[0].y,
+            });
+        }
     }
 
-    const doubleUp = config.chessGrid[y + pawnVector[1].y][x + pawnVector[1].x];
     const initialRow = config.currentTurn ? 6 : 1;
+    if (y === initialRow) {
+        const doubleUp =
+            config.chessGrid[y + pawnVector[1].y][x + pawnVector[1].x];
+        const up = config.chessGrid[y + pawnVector[0].y][x + pawnVector[0].x];
 
-    if (doubleUp.type === "empty" && y === initialRow) {
-        config.highlightArray.push({
-            x: x + pawnVector[1].x,
-            y: y + pawnVector[1].y,
-        });
+        if (up.type === "empty" && doubleUp.type === "empty") {
+            config.highlightArray.push({
+                x: x + pawnVector[1].x,
+                y: y + pawnVector[1].y,
+            });
+        }
     }
 };
 
@@ -168,6 +217,9 @@ const HIGHLIGHT_METHODS = {
     pawn: highlightPawnPath,
     knight: highlightKnightPath,
     king: highlightKingPath,
+    rook: highlightCommonPiecePath,
+    bishop: highlightCommonPiecePath,
+    queen: highlightCommonPiecePath,
 };
 
 const BACK_RANK_PIECES = [
