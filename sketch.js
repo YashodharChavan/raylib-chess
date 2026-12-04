@@ -20,6 +20,8 @@ const setup = function () {
                 0: r.WHITE,
                 1: r.GREEN,
             },
+            selectedPiece: { x: -1, y: -1 },
+            highlightArray: [],
         },
     };
 
@@ -39,27 +41,78 @@ const isRunning = function () {
 };
 
 const drawChessGrid = (config) => {
-    const { padding, cellSize, palette } = config;
+    const { padding, cellSize, palette, chessGrid } = config;
 
     for (let y = 0; y < c.CHESS_GRID_LENGTH; y++) {
         for (let x = 0; x < c.CHESS_GRID_LENGTH; x++) {
             const posX = padding + x * cellSize;
             const posY = padding + y * cellSize;
             const color = palette[(x + y) % 2];
+
+            const text =
+                chessGrid[y][x].type === "empty"
+                    ? " "
+                    : chessGrid[y][x].type[0];
+
+            const drawableText = chessGrid[y][x].isWhite
+                ? text
+                : text.toUpperCase();
+
             r.DrawRectangle(posX, posY, cellSize, cellSize, color);
+            r.DrawText(drawableText, posX + 12, posY + 12, 24, r.BLACK);
         }
+    }
+};
+
+const drawHighlightPath = (config) => {
+    for (const path of config.highlightArray) {
+        const posX = config.padding + path.x * config.cellSize;
+        const posY = config.padding + path.y * config.cellSize;
+
+        const rect = {
+            x: posX,
+            y: posY,
+            width: config.cellSize,
+            height: config.cellSize,
+        };
+        r.DrawRectangleLinesEx(rect, 5, r.ORANGE);
     }
 };
 
 const draw = function (world) {
     r.BeginDrawing();
 
-    drawChessGrid(world.config)
+    drawChessGrid(world.config);
+    drawHighlightPath(world.config);
 
     r.EndDrawing();
 };
 
-const update = function (world) {};
+const update = function (world) {
+    const { padding, cellSize, chessGrid } = world.config;
+
+    if (r.IsMouseButtonPressed(r.MOUSE_BUTTON_LEFT)) {
+        const mouseX = r.GetMouseX();
+        const mouseY = r.GetMouseY();
+
+        const selectedCol = Math.floor((mouseX - padding) / cellSize);
+        const selectedRow = Math.floor((mouseY - padding) / cellSize);
+
+        if (chess.isOutOfBounds(selectedCol, selectedRow)) return;
+
+        world.config.selectedPiece = { x: selectedCol, y: selectedRow };
+        world.config.highlightArray = [];
+
+        const selectedCell = chessGrid[selectedRow][selectedCol];
+        if (selectedCell.type === "empty") return;
+        console.log(selectedCell);
+        if (selectedCell.isWhite !== world.config.currentTurn) return;
+
+        if (selectedCell.type in c.HIGHLIGHT_METHODS) {
+            c.HIGHLIGHT_METHODS[selectedCell.type](world.config);
+        }
+    }
+};
 
 const tearDown = function () {
     r.CloseWindow();

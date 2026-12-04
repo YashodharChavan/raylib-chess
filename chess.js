@@ -1,5 +1,13 @@
-const c = require("./constants")
+const c = require("./constants");
 
+const isOutOfBounds = (row, col) => {
+    return (
+        row < 0 ||
+        col < 0 ||
+        row >= c.CHESS_GRID_LENGTH ||
+        col >= c.CHESS_GRID_LENGTH
+    );
+};
 
 const initializeChessGrid = () => {
     const width = 8;
@@ -39,9 +47,10 @@ const generateChessGrid = () => {
     assignChessPieces(chessGrid, 6, c.PAWN_RANK_PIECES, true);
     assignChessPieces(chessGrid, 7, c.BACK_RANK_PIECES, true);
 
-    return chessGrid
-}
+    return chessGrid;
+};
 
 module.exports = {
-    generateChessGrid
-}
+    generateChessGrid,
+    isOutOfBounds
+};
