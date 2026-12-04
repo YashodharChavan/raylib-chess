@@ -9,6 +9,27 @@ const isOutOfBounds = (row, col) => {
     );
 };
 
+const initializeEliminationShowcase = () => {
+    return {
+        true: {
+            pawn: 0,
+            knight: 0,
+            king: 0,
+            rook: 0,
+            bishop: 0,
+            queen: 0,
+        },
+        false: {
+            pawn: 0,
+            knight: 0,
+            king: 0,
+            rook: 0,
+            bishop: 0,
+            queen: 0,
+        },
+    };
+};
+
 const initializeChessGrid = () => {
     const chessGrid = [];
 
@@ -46,6 +67,7 @@ const generateChessGrid = () => {
 };
 
 module.exports = {
+    initializeEliminationShowcase,
     generateChessGrid,
     isOutOfBounds,
 };
