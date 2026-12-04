@@ -33,6 +33,7 @@ const setup = function () {
                 false: 0,
             },
             initialTime: 600,
+            winner: "",
         },
     };
 
@@ -196,6 +197,25 @@ const drawPlayerProfile = (config) => {
     );
 };
 
+const drawWinner = (config, screen) => {
+    const { padding, cellSize } = config;
+
+    if (config.winner === "") return;
+
+    const text = config.winner + " won!";
+    const textWidth = r.MeasureText(text, 100);
+
+    const posX = (2 * padding + 8 * cellSize - textWidth) / 2;
+    r.DrawRectangle(
+        0,
+        0,
+        screen.width,
+        screen.height,
+        r.ColorAlpha(r.BLACK, 0.75),
+    );
+    r.DrawText(text, posX, 400, 100, r.RED);
+};
+
 const draw = function (world) {
     r.BeginDrawing();
     r.ClearBackground(world.config.bgColor);
@@ -205,6 +225,8 @@ const draw = function (world) {
     drawEliminationShowcase(world.config);
     drawRemainingTime(world.config);
     drawPlayerProfile(world.config);
+
+    drawWinner(world.config, world.screen);
 
     r.EndDrawing();
 };
@@ -219,6 +241,33 @@ const isPresentInHighlightedPath = (config) => {
     return false;
 };
 
+const detectGameOver = (config) => {
+    const { chessGrid } = config;
+    let kingCount = 0;
+    let isWhiteKingDead = true;
+    let isBlackKingDead = true;
+
+    for (let y = 0; y < 8; y++) {
+        for (let x = 0; x < 8; x++) {
+            if (chessGrid[y][x].type === "king" && chessGrid[y][x].isWhite) {
+                kingCount++;
+                isWhiteKingDead = false;
+            }
+
+            if (chessGrid[y][x].type === "king" && !chessGrid[y][x].isWhite) {
+                kingCount++;
+                isBlackKingDead = false;
+            }
+        }
+    }
+
+    return {
+        status: kingCount !== 2,
+        isWhiteKingDead,
+        isBlackKingDead,
+    };
+};
+
 const update = function ({ config }) {
     const {
         padding,
@@ -230,6 +279,20 @@ const update = function ({ config }) {
         time,
         initialTime,
     } = config;
+
+    const gameOverInfo = detectGameOver(config);
+
+    if (gameOverInfo.status && config.winner === "") {
+        if (gameOverInfo.isWhiteKingDead) {
+            config.winner = "black";
+        }
+
+        if (gameOverInfo.isBlackKingDead) {
+            config.winner = "white";
+        }
+    }
+
+    if (config.winner !== "") return;
 
     counter[currentTurn] += r.GetFrameTime();
     time[currentTurn] = initialTime - Math.floor(counter[currentTurn]);
